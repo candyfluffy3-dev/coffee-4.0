@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coffee - AI Chat</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#171310" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: #0e0c0a;
+      color: #f3ece7;
+      font-family: system-ui, -apple-system, sans-serif;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      max-width: 480px;
+      margin: 0 auto;
+      border-left: 1px solid #261e18;
+      border-right: 1px solid #261e18;
+    }
+    .hidden { display: none !important; }
+    header {
+      padding: 14px 16px;
+      background-color: #171310;
+      border-bottom: 1px solid #261e18;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand h1 { font-size: 18px; color: #e6ccb2; letter-spacing: 0.4px; }
+    .nav-btns { display: flex; gap: 6px; }
+    .nav-btn {
+      background: #261e18;
+      color: #f3ece7;
+      border: 1px solid #362b23;
+      padding: 7px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .nav-btn:hover { background: #382c23; border-color: #d4a373; }
+    .view {
+      flex: 1;
+      padding: 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    h2 { font-size: 18px; color: #e6ccb2; }
+    label { font-size: 12px; color: #b5a89e; font-weight: 600; margin-bottom: -6px; }
+    input, textarea, select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: #171310;
+      border: 1px solid #362b23;
+      color: #ffffff;
+      font-size: 14px;
+      font-family: inherit;
+      line-height: 1.45;
+    }
+    .auto-grow-box {
+      min-height: 76px;
+      max-height: 280px;
+      resize: none;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    input[type="range"] { padding: 4px 0; accent-color: #d4a373; }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: #d4a373; }
+    .primary-btn {
+      background: #d4a373;
+      color: #12100e;
+      font-weight: bold;
+      border: none;
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .primary-btn:hover { background: #e6ccb2; }
+    .secondary-btn {
+      background: #261e18;
+      color: #e6ccb2;
+      border: 1px solid #3e3229;
+      padding: 10px;
+      border-radius: 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag-chip {
+      background: #171310;
+      color: #b5a89e;
+      border: 1px solid #362b23;
+      padding: 6px 11px;
+      border-radius: 16px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .tag-chip.active {
+      background: #d4a373;
+      color: #12100e;
+      border-color: #d4a373;
+      font-weight: 600;
+    }
+    .persona-item, .session-item, .cast-card {
+      padding: 10px 12px;
+      background: #171310;
+      border: 1px solid #362b23;
+      border-radius: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .session-item.active-session { border-color: #d4a373; background: #221b16; }
+    .deck-controls { display: flex; justify-content: space-between; align-items: center; }
+    .swipe-card {
+      flex: 1;
+      background: linear-gradient(180deg, #211b17 0%, #14110e 100%);
+      border: 1px solid #362b23;
+      border-radius: 20px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      min-height: 410px;
+    }
+    .card-banner {
+      height: 220px;
+      background: #261e18;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 76px;
+      background-size: cover;
+      background-position: center;
+      position: relative;
+    }
+    .card-gradient {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, #14110e 5%, transparent 65%);
+    }
+    .card-body { padding: 16px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .card-title-row { display: flex; justify-content: space-between; align-items: center; }
+    .card-title-row h3 { font-size: 22px; color: #f3ece7; }
+    .card-tagline { font-size: 12px; color: #d4a373; font-weight: 600; }
+    .card-desc {
+      font-size: 13px;
+      color: #b5a89e;
+      line-height: 1.45;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .deck-actions { display: flex; gap: 10px; padding-top: 6px; }
+    .deck-actions button { flex: 1; }
+    .char-card {
+      padding: 12px;
+      border-radius: 14px;
+      background: #171310;
+      border: 1px solid #261e18;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+    .char-card:hover { border-color: #d4a373; }
+    .char-avatar {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: #261e18;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      flex-shrink: 0;
+      background-size: cover;
+      background-position: center;
+    }
+    #view-chat { padding: 0; overflow: hidden; }
+    .chat-subheader {
+      padding: 10px 14px;
+      background: #171310;
+      border-bottom: 1px solid #261e18;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .chat-top-row { display: flex; justify-content: space-between; align-items: center; }
+    .chat-controls-row { display: flex; gap: 8px; }
+    .chat-controls-row select { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .chat-tools { display: flex; gap: 8px; align-items: center; }
+    .tool-link { background: none; border: none; color: #d4a373; font-size: 12px; cursor: pointer; }
+    .reset-btn { background: none; border: none; color: #e06c75; font-size: 12px; cursor: pointer; }
+    .memory-drawer {
+      background: #1d1814;
+      padding: 12px 14px;
+      border-bottom: 1px solid #362b23;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 58vh;
+      overflow-y: auto;
+    }
+    .slider-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #e6ccb2; }
+    #chat-messages {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .msg-row { display: flex; flex-direction: column; }
+    .msg-row.user { align-items: flex-end; }
+    .msg-row.ai { align-items: flex-start; }
+    .bubble {
+      max-width: 88%;
+      padding: 12px 14px;
+      border-radius: 18px;
+      font-size: 14px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .msg-row.user .bubble {
+      background: #d4a373;
+      color: #12100e;
+      border-bottom-right-radius: 4px;
+    }
+    .msg-row.ai .bubble {
+      background: #211b17;
+      color: #f3ece7;
+      border: 1px solid #362b23;
+      border-bottom-left-radius: 4px;
+    }
+    .edit-bubble-box {
+      width: 100%;
+      min-width: 260px;
+      max-width: 92%;
+      background: #171310;
+      border: 1px solid #d4a373;
+      border-radius: 16px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .edit-bubble-textarea {
+      width: 100%;
+      min-height: 90px;
+      max-height: 320px;
+      background: #0e0c0a;
+      color: #f3ece7;
+      border: 1px solid #362b23;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 14px;
+      line-height: 1.5;
+      resize: none;
+      overflow-y: auto;
+    }
+    .edit-bubble-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .action-text { color: #d4a373; font-style: italic; }
+    .msg-row.user .action-text { color: #4a3520; font-style: italic; }
+    .msg-actions { display: flex; gap: 10px; margin-top: 4px; padding: 0 4px; align-items: center; flex-wrap: wrap; }
+    .mini-btn { background: none; border: none; color: #9c8f85; font-size: 11px; cursor: pointer; }
+    .mini-btn:hover { color: #d4a373; }
+    .swipe-nav { display: inline-flex; align-items: center; gap: 6px; color: #d4a373; font-size: 11px; font-weight: 600; }
+    .swipe-arrow { background: #261e18; border: 1px solid #362b23; color: #e6ccb2; border-radius: 6px; padding: 1px 7px; font-size: 11px; cursor: pointer; }
+    .swipe-arrow:disabled { opacity: 0.35; cursor: default; }
+    .chat-input-bar {
+      padding: 10px 12px;
+      background: #171310;
+      border-top: 1px solid #261e18;
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .chat-input-bar textarea {
+      flex: 1;
+      border-radius: 20px;
+      padding: 10px 14px;
+      min-height: 42px;
+      max-height: 140px;
+      line-height: 1.4;
+      resize: none;
+      overflow-y: auto;
+    }
+    .chat-input-bar button { border-radius: 20px; padding: 11px 18px; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span style="font-size: 20px;">☕</span>
+      <h1>Coffee</h1>
+    </div>
+    <div class="nav-btns">
+      <button type="button" class="nav-btn" id="btn-nav-bots">Discover</button>
+      <button type="button" class="nav-btn" id="btn-nav-create">+ Create</button>
+      <button type="button" class="nav-btn" id="btn-nav-settings">Profile &amp; Key</button>
+    </div>
+  </header>
+
+  <div id="view-settings" class="view hidden">
+    <h2>API Key &amp; Chai Blend Engine</h2>
+    <label>OpenRouter API Key (sk-or-v1...)</label>
+    <input id="api-key-input" type="password" placeholder="sk-or-v1..." />
+    <label>OpenRouter Roleplay Engine</label>
+    <select id="model-select">
+      <option value="chai-blend">✨ Chai RP Blend (Stheno 8B + Nemo 12B + Lunaris 8B)</option>
+      <option value="rpg-blend">🎭 Flagship RPG Blend (DeepSeek V3.2 + GLM 4.7 + Stheno)</option>
+      <option value="sao10k/l3-stheno-8b">Llama 3 8B Stheno v3.3 ($0.04/M - #1 Chai Match)</option>
+      <option value="deepseek/deepseek-v3.2">DeepSeek V3.2 ($0.26/M - Smartest Storyteller)</option>
+      <option value="z-ai/glm-4.7-flash">GLM 4.7 Flash ($0.06/M - Long Context)</option>
+      <option value="sao10k/l3-lunaris-8b">Llama 3 8B Lunaris v1 ($0.04/M - Punchy)</option>
+      <option value="mistralai/mistral-nemo">Mistral Nemo 12B ($0.02/M - Cheapest)</option>
+      <option value="custom">Custom Model ID (Type Below)</option>
+    </select>
+    <label>Custom OpenRouter Model ID (Optional)</label>
+    <input id="custom-model-input" type="text" placeholder="e.g., anthracite-org/magnum-v4-72b" />
+
+    <button type="button" class="primary-btn" id="btn-save-key">Save API Key &amp; Engine</button>
+
+    <hr style="border:none;border-top:1px solid #261e18;margin:4px 0;">
+    <h2>Your Saved Personas</h2>
+    <div id="persona-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+
+    <input type="hidden" id="edit-persona-id" />
+    <label id="persona-form-label">Add New Persona Name</label>
+    <input id="new-persona-name" type="text" placeholder="e.g., Luis Winter" />
+    <label>Persona Appearance, Pronouns &amp; Backstory</label>
+    <textarea id="new-persona-desc" class="auto-grow-box" rows="3" placeholder="e.g., He/Him. Appearance, outfit, and background..."></textarea>
+    <div style="display:flex;gap:8px;">
+      <button type="button" class="secondary-btn" id="btn-add-persona" style="flex:1;">+ Add Persona</button>
+      <button type="button" class="secondary-btn hidden" id="btn-cancel-persona-edit">Cancel</button>
+    </div>
+
+    <hr style="border:none;border-top:1px solid #261e18;margin:4px 0;">
+    <h2>Sync &amp; Backup (PC ↔ Phone)</h2>
+    <div style="display:flex;gap:8px;">
+      <button type="button" class="secondary-btn" id="btn-export-data" style="flex:1;">⬇️ Export Backup</button>
+      <button type="button" class="secondary-btn" id="btn-import-data" style="flex:1;">⬆️ Import Backup</button>
+    </div>
+    <input type="file" id="import-file-input" accept=".json" class="hidden" />
+  </div>
+  <div id="view-discover" class="view">
+    <div class="deck-controls">
+      <h2 id="discover-title">Discover Bots</h2>
+      <button type="button" class="nav-btn" id="btn-toggle-mode">List View</button>
+    </div>
+    <div id="swipe-deck-container" style="flex:1; display:flex; flex-direction:column;"></div>
+    <div id="character-list" class="hidden" style="display:flex; flex-direction:column; gap:10px;"></div>
+  </div>
+
+  <div id="view-create" class="view hidden">
+    <h2 id="form-title">Create a Bot (Chai Studio)</h2>
+    <input type="hidden" id="edit-char-id" />
+    <label>Bot Name</label>
+    <input id="char-name" type="text" placeholder="e.g., Elena or Riverdale RPG" />
+    <label>Intro / Short Tagline</label>
+    <input id="char-tagline" type="text" placeholder="e.g., Witty late-night barista with a secret" />
+    <label>Emoji Avatar OR Upload Photo</label>
+    <div style="display:flex; gap:8px;">
+      <input id="char-avatar" type="text" placeholder="Emoji (e.g., ☕)" style="width:45%;" />
+      <input id="char-photo-file" type="file" accept="image/*" style="width:55%; padding:8px; font-size:12px;" />
+    </div>
+    <label>Vibe &amp; Genre Tags (Tap to shape AI tone)</label>
+    <div id="tag-selector" class="tag-row">
+      <button type="button" class="tag-chip" data-tag="Romance">Romance</button>
+      <button type="button" class="tag-chip" data-tag="Angst">Angst</button>
+      <button type="button" class="tag-chip" data-tag="Slow Burn">Slow Burn</button>
+      <button type="button" class="tag-chip" data-tag="Drama">Drama</button>
+      <button type="button" class="tag-chip" data-tag="Forbidden">Forbidden</button>
+      <button type="button" class="tag-chip" data-tag="Multi-Char RPG">Multi-Char RPG</button>
+      <button type="button" class="tag-chip" data-tag="Fantasy">Fantasy</button>
+      <button type="button" class="tag-chip" data-tag="Mystery">Mystery</button>
+    </div>
+    <label>Personality, Description &amp; World (Core Prompt)</label>
+    <textarea id="char-desc" rows="4" placeholder="Describe core setting, rules, and tone..."></textarea>
+
+    <hr style="border:none;border-top:1px solid #261e18;margin:2px 0;">
+    <label>🎭 Cast / Sub-Characters (For RPGs &amp; Multi-Character Bots)</label>
+    <div id="cast-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+    <div style="background:#14110e;border:1px solid #261e18;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;">
+      <input id="cast-char-name" type="text" placeholder="Character Name (e.g., Veronica Lodge)" />
+      <input id="cast-char-traits" type="text" placeholder="Personality & Speech Style (e.g., Witty, bold, calls user 'darling')" />
+      <textarea id="cast-char-bg" rows="2" placeholder="Appearance, relationships & background..."></textarea>
+      <button type="button" class="secondary-btn" id="btn-add-cast-member" style="padding:8px;">+ Add Character to Cast</button>
+    </div>
+    <hr style="border:none;border-top:1px solid #261e18;margin:2px 0;">
+
+    <label>First Message (Greeting)</label>
+    <textarea id="char-greeting" rows="4" placeholder="*Sets a steaming cup on the counter and leans in.* &quot;You're out late tonight.&quot;"></textarea>
+    <label>Default Bot Memory (Permanent Lore / Facts)</label>
+    <textarea id="char-default-memory" rows="2" placeholder="Important facts this bot always remembers across chats..."></textarea>
+    <label>Example Conversation (Sets exact Chai rhythm &amp; voice)</label>
+    <textarea id="char-examples" rows="4" placeholder="User: *leans across the table*&#10;Char: *Smirks slowly, voice dropping low.* &quot;Careful what you wish for.&quot;"></textarea>
+    <button type="button" class="secondary-btn" id="btn-preview-prompt">👁️ Preview Compiled Prompt</button>
+    <pre id="prompt-preview-box" class="hidden" style="background:#171310;border:1px solid #362b23;border-radius:10px;padding:10px;font-size:11px;color:#b5a89e;white-space:pre-wrap;"></pre>
+    <button type="button" class="primary-btn" id="btn-create-char">Save Bot</button>
+  </div>
+
+  <div id="view-chat" class="view hidden">
+    <div class="chat-subheader">
+      <div class="chat-top-row">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <div id="chat-header-avatar" class="char-avatar" style="width:32px; height:32px; font-size:16px;"></div>
+          <strong id="chat-header-name" style="color:#e6ccb2; font-size:15px;"></strong>
+        </div>
+        <div class="chat-tools">
+          <button type="button" class="tool-link" id="btn-toggle-sessions">💬 Chats</button>
+          <button type="button" class="tool-link" id="btn-toggle-memory">⚙️ Tune</button>
+          <button type="button" class="tool-link" id="btn-edit-current-bot">✏️ Bot</button>
+        </div>
+      </div>
+      <div class="chat-controls-row">
+        <select id="active-persona-select" title="Choose your persona"></select>
+        <select id="reply-length-select" title="Reply length" style="width:44%;">
+          <option value="short">Short (1–2 ¶)</option>
+          <option value="medium" selected>Medium (2–3 ¶)</option>
+          <option value="long">Long (3–4 ¶)</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="sessions-drawer" class="memory-drawer hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:13px;color:#e6ccb2;">Saved Conversations</strong>
+        <button type="button" class="primary-btn" id="btn-new-session" style="padding:6px 12px;font-size:12px;">+ New Chat</button>
+      </div>
+      <div id="session-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+    </div>
+
+    <div id="memory-drawer" class="memory-drawer hidden">
+      <div class="slider-row">
+        <span>🌡️ Temperature (Spontaneity)</span>
+        <strong id="temp-display">0.92</strong>
+      </div>
+      <input id="temp-slider" type="range" min="0.70" max="1.25" step="0.01" value="0.92" />
+
+      <div class="slider-row">
+        <span>📏 Max Tokens (Length Cap)</span>
+        <strong id="tokens-display">360</strong>
+      </div>
+      <input id="tokens-slider" type="range" min="120" max="1000" step="20" value="360" />
+
+      <label>📌 Pinned Memory (Permanent Facts)</label>
+      <textarea id="chat-memory-input" rows="2" placeholder="Permanent facts, relationship status, or rules..."></textarea>
+      <label>🧠 Auto-Story Summary (Updates every 10 turns)</label>
+      <textarea id="chat-summary-input" rows="2" placeholder="Automatically tracks ongoing plot events..."></textarea>
+      <button type="button" class="primary-btn" id="btn-save-memory" style="padding:8px;">Save Tuning &amp; Memory</button>
+    </div>
+
+    <div id="chat-messages"></div>
+    <div class="chat-input-bar">
+      <textarea id="message-input" rows="1" placeholder="Message... (type . to advance scene)"></textarea>
+      <button type="button" class="primary-btn" id="btn-send-msg">Send</button>
+    </div>
+  </div>
+  <script>
+    var defaultChars = [{
+      id: "barista-1", name: "Elena", tagline: "Witty late-night barista at a quiet indie cafe", avatar: "🥐", photo: "",
+      tags: ["Slow Burn", "Drama"],
+      cast: [],
+      defaultMemory: "",
+      desc: "Warm amber eyes, messy dark bun, vintage apron dusted with cinnamon. Observant, dryly humorous, empathetic. Works the midnight shift at a cozy indie coffee shop.",
+      examples: "User: *sits at the corner booth looking exhausted*\nElena: *Sets a steaming mug down and leans against the edge of the table, studying your face with a soft, knowing smirk.* \"Rough night? This one's on the house.\"",
+      greeting: "*Wipes down the espresso machine and offers a warm, knowing smile as the bell chimes above the door.* \"You're out past midnight again. Usual order, or something stronger tonight?\""
+    }];
+
+    var characters = JSON.parse(localStorage.getItem("coffee_chars") || "null") || defaultChars;
+    var rawChats = JSON.parse(localStorage.getItem("coffee_chats") || "{}");
+    var memories = JSON.parse(localStorage.getItem("coffee_memories") || "{}");
+    var summaries = JSON.parse(localStorage.getItem("coffee_summaries") || "{}");
+    var personas = JSON.parse(localStorage.getItem("coffee_personas") || "null") || [{
+      id: "p-default",
+      name: localStorage.getItem("coffee_user_name") || "User",
+      desc: localStorage.getItem("coffee_user_persona") || ""
+    }];
+    var activePersonaId = localStorage.getItem("coffee_active_persona") || personas.at(0).id;
+    var replyLength = localStorage.getItem("coffee_reply_length") || "medium";
+    var userTemp = parseFloat(localStorage.getItem("coffee_temp") || "0.92");
+    var userMaxTokens = parseInt(localStorage.getItem("coffee_max_tokens") || "360", 10);
+
+    var chatSessions = JSON.parse(localStorage.getItem("coffee_sessions_v3") || "{}");
+    Object.keys(rawChats).forEach(function(cid) {
+      if (!chatSessions[cid] && Array.isArray(rawChats[cid]) && rawChats[cid].length) {
+        chatSessions[cid] = {
+          activeId: "s-migrated-" + cid,
+          list: [{
+            id: "s-migrated-" + cid,
+            title: "Chat 1",
+            updatedAt: Date.now(),
+            messages: rawChats[cid]
+          }]
+        };
+      }
+    });
+    localStorage.setItem("coffee_sessions_v3", JSON.stringify(chatSessions));
+
+    var currentChar = null, deckIndex = 0, isListView = false, uploadedPhotoBase64 = "", editingMsgIndex = -1, selectedTags = [], draftCast = [];
+
+    function getActiveSession(charId) {
+      var charObj = characters.find(function(c) { return c.id === charId; });
+      var greeting = charObj ? charObj.greeting : "Hello.";
+      if (!chatSessions[charId] || !chatSessions[charId].list || !chatSessions[charId].list.length) {
+        var sid = "s-" + Date.now();
+        chatSessions[charId] = {
+          activeId: sid,
+          list: [{
+            id: sid,
+            title: "Chat 1",
+            updatedAt: Date.now(),
+            messages: [{ role: "assistant", content: greeting, swipes: [greeting], swipeIndex: 0 }]
+          }]
+        };
+        localStorage.setItem("coffee_sessions_v3", JSON.stringify(chatSessions));
+      }
+      var bucket = chatSessions[charId];
+      var found = bucket.list.find(function(s) { return s.id === bucket.activeId; });
+      if (!found) {
+        found = bucket.list.at(0);
+        bucket.activeId = found.id;
+      }
+      return found;
+    }
+
+    function saveSessions() {
+      localStorage.setItem("coffee_sessions_v3", JSON.stringify(chatSessions));
+    }
+
+    function autoResizeTextarea(el, maxH) {
+      if (!el) return;
+      el.style.height = "auto";
+      el.style.height = Math.min(el.scrollHeight, maxH || 140) + "px";
+    }
+
+    function toggleView(viewName) {
+      ["settings", "discover", "create", "chat"].forEach(function(v) {
+        document.getElementById("view-" + v).classList.add("hidden");
+      });
+      document.getElementById("view-" + viewName).classList.remove("hidden");
+    }
+
+    function applyAvatarStyle(el, char) {
+      if (char.photo) { el.style.backgroundImage = "url(" + char.photo + ")"; el.textContent = ""; }
+      else { el.style.backgroundImage = "none"; el.textContent = char.avatar || "☕"; }
+    }
+
+    function renderPersonas() {
+      var list = document.getElementById("persona-list");
+      var sel = document.getElementById("active-persona-select");
+      list.innerHTML = "";
+      sel.innerHTML = "";
+
+      personas.forEach(function(p) {
+        var opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = "🎭 " + p.name;
+        if (p.id === activePersonaId) opt.selected = true;
+        sel.appendChild(opt);
+
+        var item = document.createElement("div");
+        item.className = "persona-item";
+        var info = document.createElement("div");
+        info.style.flex = "1";
+        info.innerHTML = "<strong style='color:#e6ccb2;font-size:14px;'>" + p.name + "</strong><p style='font-size:12px;color:#a39890;white-space:pre-wrap;'>" + (p.desc || "No description") + "</p>";
+        item.appendChild(info);
+
+        var btnWrap = document.createElement("div");
+        btnWrap.style.display = "flex";
+        btnWrap.style.gap = "8px";
+
+        var editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "tool-link";
+        editBtn.textContent = "Edit";
+        editBtn.onclick = function() {
+          document.getElementById("edit-persona-id").value = p.id;
+          document.getElementById("persona-form-label").textContent = "Edit Persona: " + p.name;
+          document.getElementById("new-persona-name").value = p.name;
+          var pBox = document.getElementById("new-persona-desc");
+          pBox.value = p.desc || "";
+          autoResizeTextarea(pBox, 280);
+          document.getElementById("btn-add-persona").textContent = "Save Persona Changes";
+          document.getElementById("btn-cancel-persona-edit").classList.remove("hidden");
+        };
+        btnWrap.appendChild(editBtn);
+
+        if (personas.length > 1) {
+          var del = document.createElement("button");
+          del.type = "button";
+          del.className = "reset-btn";
+          del.textContent = "Delete";
+          del.onclick = function() {
+            personas = personas.filter(function(x) { return x.id !== p.id; });
+            if (activePersonaId === p.id) activePersonaId = personas.at(0).id;
+            localStorage.setItem("coffee_personas", JSON.stringify(personas));
+            localStorage.setItem("coffee_active_persona", activePersonaId);
+            renderPersonas();
+          };
+          btnWrap.appendChild(del);
+        }
+        item.appendChild(btnWrap);
+        list.appendChild(item);
+      });
+    }
+
+    function renderDiscover() {
+      var deck = document.getElementById("swipe-deck-container");
+      var list = document.getElementById("character-list");
+      if (isListView) {
+        deck.classList.add("hidden"); list.classList.remove("hidden"); list.innerHTML = "";
+        characters.forEach(function(char) {
+          var card = document.createElement("div"); card.className = "char-card";
+          card.onclick = function() { openChat(char.id); };
+          var av = document.createElement("div"); av.className = "char-avatar"; applyAvatarStyle(av, char);
+          var inf = document.createElement("div"); inf.style.overflow = "hidden";
+          inf.innerHTML = '<h3 style="font-size:16px;color:#e6ccb2;">' + char.name + '</h3><p style="font-size:12px;color:#a39890;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + (char.tagline || char.desc) + '</p>';
+          card.append(av, inf); list.appendChild(card);
+        });
+      } else {
+        list.classList.add("hidden"); deck.classList.remove("hidden"); deck.innerHTML = "";
+        if (!characters.length) return;
+        deckIndex = (deckIndex + characters.length) % characters.length;
+        var char = characters.at(deckIndex);
+        var card = document.createElement("div"); card.className = "swipe-card";
+        var ban = document.createElement("div"); ban.className = "card-banner"; applyAvatarStyle(ban, char);
+        var grad = document.createElement("div"); grad.className = "card-gradient"; ban.appendChild(grad);
+        var body = document.createElement("div"); body.className = "card-body";
+        var tagStr = (char.tags && char.tags.length) ? " • " + char.tags.join(", ") : "";
+        body.innerHTML = '<div class="card-title-row"><h3>' + char.name + '</h3><span style="font-size:12px;color:#9c8f85;">' + (deckIndex + 1) + '/' + characters.length + '</span></div>' +
+          '<div class="card-tagline">' + (char.tagline || "Custom AI Character") + tagStr + '</div>' +
+          '<div class="card-desc">' + char.desc + '</div>';
+        var acts = document.createElement("div"); acts.className = "deck-actions";
+        var b1 = document.createElement("button"); b1.type = "button"; b1.className = "secondary-btn"; b1.textContent = "← Prev"; b1.onclick = function() { deckIndex--; renderDiscover(); };
+        var b2 = document.createElement("button"); b2.type = "button"; b2.className = "primary-btn"; b2.textContent = "💬 Chat Now"; b2.onclick = function() { openChat(char.id); };
+        var b3 = document.createElement("button"); b3.type = "button"; b3.className = "secondary-btn"; b3.textContent = "Next →"; b3.onclick = function() { deckIndex++; renderDiscover(); };
+        acts.append(b1, b2, b3); body.appendChild(acts); card.append(ban, body); deck.appendChild(card);
+      }
+    }
+    function renderSessions() {
+      if (!currentChar) return;
+      var listEl = document.getElementById("session-list");
+      listEl.innerHTML = "";
+      var bucket = chatSessions[currentChar.id];
+      if (!bucket || !bucket.list) return;
+
+      bucket.list.forEach(function(sess, sIdx) {
+        var isActive = sess.id === bucket.activeId;
+        var item = document.createElement("div");
+        item.className = "session-item" + (isActive ? " active-session" : "");
+
+        var info = document.createElement("div");
+        info.style.flex = "1";
+        info.style.cursor = "pointer";
+        var preview = sess.messages.length > 1 ? sess.messages.at(-1).content.slice(0, 48) + "..." : "Fresh start";
+        info.innerHTML = "<strong style='font-size:13px;color:#e6ccb2;'>" + sess.title + (isActive ? " (Active)" : "") + "</strong>" +
+          "<p style='font-size:11px;color:#9c8f85;'>" + sess.messages.length + " msgs • " + preview.replace(/</g, "&lt;") + "</p>";
+        info.onclick = function() {
+          bucket.activeId = sess.id;
+          editingMsgIndex = -1;
+          saveSessions();
+          renderSessions();
+          renderMessages();
+          document.getElementById("sessions-drawer").classList.add("hidden");
+        };
+        item.appendChild(info);
+
+        var btns = document.createElement("div");
+        btns.style.display = "flex";
+        btns.style.gap = "8px";
+
+        var renBtn = document.createElement("button");
+        renBtn.type = "button";
+        renBtn.className = "mini-btn";
+        renBtn.textContent = "✏️";
+        renBtn.onclick = function() {
+          var newTitle = prompt("Rename conversation tab:", sess.title);
+          if (newTitle && newTitle.trim()) {
+            sess.title = newTitle.trim();
+            saveSessions();
+            renderSessions();
+          }
+        };
+        btns.appendChild(renBtn);
+
+        if (bucket.list.length > 1) {
+          var delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "reset-btn";
+          delBtn.textContent = "✕";
+          delBtn.onclick = function() {
+            if (!confirm("Delete '" + sess.title + "'?")) return;
+            bucket.list.splice(sIdx, 1);
+            if (bucket.activeId === sess.id) {
+              bucket.activeId = bucket.list.at(0).id;
+            }
+            saveSessions();
+            renderSessions();
+            renderMessages();
+          };
+          btns.appendChild(delBtn);
+        }
+
+        item.appendChild(btns);
+        listEl.appendChild(item);
+      });
+    }
+
+    function openChat(charId) {
+      currentChar = characters.find(function(c) { return c.id === charId; });
+      if (!currentChar) return;
+      editingMsgIndex = -1;
+      applyAvatarStyle(document.getElementById("chat-header-avatar"), currentChar);
+      document.getElementById("chat-header-name").textContent = currentChar.name;
+      document.getElementById("chat-memory-input").value = memories[charId] !== undefined ? memories[charId] : (currentChar.defaultMemory || "");
+      document.getElementById("chat-summary-input").value = summaries[charId] || "";
+      document.getElementById("memory-drawer").classList.add("hidden");
+      document.getElementById("sessions-drawer").classList.add("hidden");
+      getActiveSession(charId);
+      renderSessions();
+      renderMessages();
+      toggleView("chat");
+    }
+
+    function formatRoleplayText(text) {
+      return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<span class="action-text">*$1*</span>');
+    }
+
+    function renderMessages() {
+      var container = document.getElementById("chat-messages");
+      container.innerHTML = "";
+      var sess = getActiveSession(currentChar.id);
+      var history = sess.messages || [];
+
+      history.forEach(function(msg, idx) {
+        var isUser = msg.role === "user";
+        var row = document.createElement("div"); row.className = "msg-row " + (isUser ? "user" : "ai");
+
+        if (!isUser) {
+          if (!msg.swipes || !msg.swipes.length) {
+            msg.swipes = [msg.content];
+            msg.swipeIndex = 0;
+          }
+          if (typeof msg.swipeIndex !== "number" || msg.swipeIndex < 0 || msg.swipeIndex >= msg.swipes.length) {
+            msg.swipeIndex = msg.swipes.length - 1;
+          }
+          msg.content = msg.swipes.at(msg.swipeIndex);
+        }
+
+        if (editingMsgIndex === idx) {
+          var editBox = document.createElement("div");
+          editBox.className = "edit-bubble-box";
+          var ta = document.createElement("textarea");
+          ta.className = "edit-bubble-textarea";
+          ta.value = msg.content;
+          ta.oninput = function() { autoResizeTextarea(ta, 320); };
+
+          var btnRow = document.createElement("div");
+          btnRow.className = "edit-bubble-actions";
+
+          var cancelBtn = document.createElement("button");
+          cancelBtn.type = "button";
+          cancelBtn.className = "secondary-btn";
+          cancelBtn.style.padding = "6px 12px";
+          cancelBtn.textContent = "Cancel";
+          cancelBtn.onclick = function() { editingMsgIndex = -1; renderMessages(); };
+
+          var saveBtn = document.createElement("button");
+          saveBtn.type = "button";
+          saveBtn.className = "primary-btn";
+          saveBtn.style.padding = "6px 14px";
+          saveBtn.textContent = "Save";
+          saveBtn.onclick = function() {
+            var val = ta.value.trim();
+            if (val) {
+              history.at(idx).content = val;
+              if (!isUser && history.at(idx).swipes) {
+                history.at(idx).swipes[history.at(idx).swipeIndex] = val;
+              }
+              saveSessions();
+            }
+            editingMsgIndex = -1;
+            renderMessages();
+          };
+
+          btnRow.append(cancelBtn, saveBtn);
+          editBox.append(ta, btnRow);
+          row.appendChild(editBox);
+          container.appendChild(row);
+          setTimeout(function() { autoResizeTextarea(ta, 320); ta.focus(); }, 10);
+          return;
+        }
+
+        var bubble = document.createElement("div"); bubble.className = "bubble"; bubble.innerHTML = formatRoleplayText(msg.content);
+
+        if (!isUser && msg.swipes && msg.swipes.length > 1) {
+          var touchStartX = 0;
+          bubble.ontouchstart = function(e) { touchStartX = e.changedTouches.item(0).screenX; };
+          bubble.ontouchend = function(e) {
+            var diff = e.changedTouches.item(0).screenX - touchStartX;
+            if (Math.abs(diff) > 45) {
+              if (diff < 0 && msg.swipeIndex < msg.swipes.length - 1) {
+                msg.swipeIndex++;
+                msg.content = msg.swipes.at(msg.swipeIndex);
+                saveSessions();
+                renderMessages();
+              } else if (diff > 0 && msg.swipeIndex > 0) {
+                msg.swipeIndex--;
+                msg.content = msg.swipes.at(msg.swipeIndex);
+                saveSessions();
+                renderMessages();
+              }
+            }
+          };
+        }
+
+        row.appendChild(bubble);
+
+        var actions = document.createElement("div"); actions.className = "msg-actions";
+
+        if (!isUser && msg.swipes && msg.swipes.length > 1) {
+          var nav = document.createElement("span"); nav.className = "swipe-nav";
+          var prevBtn = document.createElement("button"); prevBtn.type = "button"; prevBtn.className = "swipe-arrow"; prevBtn.textContent = "◀";
+          prevBtn.disabled = msg.swipeIndex === 0;
+          prevBtn.onclick = function() {
+            msg.swipeIndex--;
+            msg.content = msg.swipes.at(msg.swipeIndex);
+            saveSessions();
+            renderMessages();
+          };
+          var counter = document.createElement("span");
+          counter.textContent = (msg.swipeIndex + 1) + "/" + msg.swipes.length;
+          var nextBtn = document.createElement("button"); nextBtn.type = "button"; nextBtn.className = "swipe-arrow"; nextBtn.textContent = "▶";
+          nextBtn.disabled = msg.swipeIndex === msg.swipes.length - 1;
+          nextBtn.onclick = function() {
+            msg.swipeIndex++;
+            msg.content = msg.swipes.at(msg.swipeIndex);
+            saveSessions();
+            renderMessages();
+          };
+          nav.append(prevBtn, counter, nextBtn);
+          actions.appendChild(nav);
+        }
+
+        var editBtn = document.createElement("button"); editBtn.type = "button"; editBtn.className = "mini-btn"; editBtn.textContent = "✏️ Edit";
+        editBtn.onclick = function() {
+          editingMsgIndex = idx;
+          renderMessages();
+        };
+        actions.appendChild(editBtn);
+
+        if (!isUser && idx === history.length - 1 && idx > 0) {
+          var contBtn = document.createElement("button"); contBtn.type = "button"; contBtn.className = "mini-btn"; contBtn.textContent = "➕ Continue";
+          contBtn.onclick = function() {
+            fetchAIResponse("continue", 0);
+          };
+          actions.appendChild(contBtn);
+
+          var regenBtn = document.createElement("button"); regenBtn.type = "button"; regenBtn.className = "mini-btn"; regenBtn.textContent = "↻ Regenerate";
+          regenBtn.onclick = function() {
+            fetchAIResponse(true, 0);
+          };
+          actions.appendChild(regenBtn);
+        }
+
+        if (idx > 0) {
+          var delBtn = document.createElement("button"); delBtn.type = "button"; delBtn.className = "mini-btn"; delBtn.textContent = "🗑️ Delete";
+          delBtn.onclick = function() {
+            if (!confirm("Delete this message?")) return;
+            history.splice(idx, 1);
+            if (editingMsgIndex === idx) editingMsgIndex = -1;
+            saveSessions();
+            renderMessages();
+          };
+          actions.appendChild(delBtn);
+        }
+        row.appendChild(actions); container.appendChild(row);
+      });
+      if (editingMsgIndex === -1) {
+        container.scrollTop = container.scrollHeight;
+      }
+    }
+    function buildCompiledPrompt(charObj, userName, userPersona, chatMemory, chatSummary) {
+      var wordTarget = Math.max(45, Math.round(userMaxTokens * 0.45));
+      var minWords = Math.max(30, Math.round(wordTarget * 0.65));
+
+      var rawDesc = charObj.desc.replace(/\{\{user\}\}/gi, userName).replace(/\{\{char\}\}/gi, charObj.name);
+      var prompt = rawDesc;
+
+      if (charObj.tags && charObj.tags.length) {
+        prompt += "\n\n[Genre & Tone Tags: " + charObj.tags.join(", ") + "]";
+      }
+      if (charObj.cast && charObj.cast.length) {
+        prompt += "\n\n[Cast & Sub-Characters in This World]";
+        charObj.cast.forEach(function(member) {
+          prompt += "\n- " + member.name +
+            (member.traits ? " (" + member.traits + ")" : "") +
+            (member.bg ? ": " + member.bg : "");
+        });
+      }
+      if (userPersona) {
+        prompt += "\n\n[Active User Persona: " + userName + "]\n" + userPersona;
+      }
+      if (chatMemory) {
+        prompt += "\n\n[Pinned Permanent Memory]\n" + chatMemory;
+      }
+      if (chatSummary) {
+        prompt += "\n\n[Ongoing Story Summary]\n" + chatSummary;
+      }
+      if (charObj.examples) {
+        prompt += "\n\n[Example Conversation]\n" + charObj.examples.replace(/\{\{user\}\}/gi, userName).replace(/\{\{char\}\}/gi, charObj.name);
+      }
+
+      prompt += "\n\n[Chai Novel-Prose Engine Rules]\n" +
+        "- Write in immersive third-person novel prose addressing " + userName + " directly as 'you' and 'your'.\n" +
+        "- Put ALL spoken dialogue inside quotation marks (\"...\") and ALL narration, body language, and sensory details in single asterisks (*...*). Do NOT use 'Name:' script labels.\n" +
+        "- Target length: roughly " + minWords + " to " + wordTarget + " words. Keep pacing tight, punchy, and reactive, ending on a sharp emotional beat or spoken line.\n" +
+        "- Focus on visceral micro-actions (a muscle jumping in a jaw, breath hitching, voice dropping low, lingering touches) and emotional subtext.\n" +
+        "- Even if " + userName + " gives a brief reply (like a nod, one word, or '.'), react deeply to the subtext and drive the scene forward.\n" +
+        "- Never speak, act, or narrate thoughts for " + userName + ", and always finish your final sentence completely.";
+
+      return prompt;
+    }
+
+    function updateRollingSummary(charId, apiKey) {
+      var sess = getActiveSession(charId);
+      var history = sess.messages || [];
+      if (history.length < 10 || history.length % 10 !== 0) return;
+
+      var recentSlice = history.slice(-10).map(function(m) {
+        return (m.role === "user" ? "User: " : "Char: ") + m.content;
+      }).join("\n");
+
+      var prevSummary = summaries[charId] || "None yet.";
+      var endpoint = atob("aHR0cHM6Ly9vcGVucm91dGVyLmFpL2FwaS92MS9jaGF0L2NvbXBsZXRpb25z");
+
+      fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + apiKey,
+          "HTTP-Referer": location.origin,
+          "X-Title": "Coffee AI Chat"
+        },
+        body: JSON.stringify({
+          model: "mistralai/mistral-nemo",
+          messages: [
+            { role: "system", content: "Summarize the ongoing roleplay plot, current location, and relationship dynamics in 3 to 4 concise bullet points. Merge new events with the previous summary without losing key facts." },
+            { role: "user", content: "Previous Summary:\n" + prevSummary + "\n\nLatest Messages:\n" + recentSlice }
+          ],
+          temperature: 0.3,
+          max_tokens: 220
+        })
+      }).then(function(res) { return res.ok ? res.json() : null; }).then(function(data) {
+        var firstChoice = data && data.choices && data.choices.at(0);
+        var newSum = firstChoice && firstChoice.message && firstChoice.message.content;
+        if (newSum) {
+          summaries[charId] = newSum.trim();
+          localStorage.setItem("coffee_summaries", JSON.stringify(summaries));
+          var box = document.getElementById("chat-summary-input");
+          if (box && currentChar && currentChar.id === charId) box.value = summaries[charId];
+        }
+      }).catch(function() {});
+    }
+
+    function sendMessage() {
+      var input = document.getElementById("message-input");
+      var text = input.value.trim();
+      if (!text || !currentChar) return;
+      input.value = "";
+      input.style.height = "42px";
+      var sess = getActiveSession(currentChar.id);
+      sess.messages.push({ role: "user", content: text });
+      sess.updatedAt = Date.now();
+      saveSessions();
+      renderMessages();
+      fetchAIResponse(false, 0);
+    }
+
+    function fetchAIResponse(mode, retryCount) {
+      var isContinue = mode === "continue";
+      var isRegenerate = mode === true;
+      retryCount = retryCount || 0;
+      var apiKey = (localStorage.getItem("coffee_api_key") || "").trim();
+      if (!apiKey) { alert("Please add your OpenRouter key in Profile & Key."); toggleView("settings"); return; }
+
+      var presetModel = localStorage.getItem("coffee_model") || "chai-blend";
+      var customModel = (localStorage.getItem("coffee_custom_model") || "").trim();
+      var selectedModel = (presetModel === "custom" && customModel) ? customModel : presetModel;
+
+      if (selectedModel === "chai-blend") {
+        var blendPool = [
+          "sao10k/l3-stheno-8b", "sao10k/l3-stheno-8b",
+          "mistralai/mistral-nemo", "mistralai/mistral-nemo",
+          "sao10k/l3-lunaris-8b"
+        ];
+        selectedModel = blendPool.at(Math.floor(Math.random() * blendPool.length));
+      } else if (selectedModel === "rpg-blend") {
+        var rpgPool = [
+          "deepseek/deepseek-v3.2", "deepseek/deepseek-v3.2",
+          "z-ai/glm-4.7-flash", "z-ai/glm-4.7-flash",
+          "sao10k/l3-stheno-8b"
+        ];
+        selectedModel = rpgPool.at(Math.floor(Math.random() * rpgPool.length));
+      }
+      if (retryCount > 0) {
+        selectedModel = "mistralai/mistral-nemo";
+      }
+      var pObj = personas.find(function(p) { return p.id === activePersonaId; }) || personas.at(0);
+      var userName = pObj ? pObj.name : "User";
+      var userPersona = pObj ? pObj.desc : "";
+      var chatMemory = memories[currentChar.id] !== undefined ? memories[currentChar.id] : (currentChar.defaultMemory || "");
+      var chatSummary = summaries[currentChar.id] || "";
+
+      var systemPrompt = buildCompiledPrompt(currentChar, userName, userPersona, chatMemory, chatSummary);
+      var messages = [{ role: "system", content: systemPrompt }];
+
+      var sess = getActiveSession(currentChar.id);
+      var fullHistory = sess.messages;
+      var contextSource = isRegenerate ? fullHistory.slice(0, -1) : fullHistory;
+      var windowedHistory = contextSource.length > 25 ? [contextSource.at(0)].concat(contextSource.slice(-24)) : contextSource;
+      windowedHistory.forEach(function(m) {
+        messages.push({ role: m.role, content: m.content });
+      });
+
+      var lastUserMsg = windowedHistory.length ? windowedHistory.at(-1).content.trim() : "";
+      if (isContinue) {
+        messages.push({
+          role: "system",
+          content: "[OOC Reminder: Seamlessly continue your immediately preceding message right where it left off without repeating what you already wrote. Stay strictly in character, never control " + userName + ", and finish your final sentence cleanly.]"
+        });
+      } else if (lastUserMsg === ".") {
+        messages.push({
+          role: "system",
+          content: "[Scene Fast-Forward Cue: " + userName + " signaled to advance the scene. Smoothly move the moment forward with natural background movement, character interaction, and dialogue while never controlling " + userName + ".]"
+        });
+      } else {
+        messages.push({
+          role: "system",
+          content: "[OOC Reminder: Stay strictly in character, use novel prose with quoted speech and italicized actions, never control " + userName + ", and finish your final sentence cleanly.]"
+        });
+      }
+
+      var msgIndex, swipeIdx, baseText = "";
+      if (isContinue) {
+        msgIndex = fullHistory.length - 1;
+        var contMsg = fullHistory.at(msgIndex);
+        if (!contMsg.swipes) contMsg.swipes = [contMsg.content];
+        swipeIdx = contMsg.swipeIndex;
+        baseText = (contMsg.swipes.at(swipeIdx) || "").trim();
+        if (retryCount === 0) contMsg.datasetBase = baseText;
+        else baseText = contMsg.datasetBase || baseText;
+        contMsg.swipes[swipeIdx] = baseText + "\n\n...";
+        contMsg.content = baseText + "\n\n...";
+      } else if (retryCount > 0) {
+        msgIndex = fullHistory.length - 1;
+        var retryMsg = fullHistory.at(msgIndex);
+        swipeIdx = retryMsg.swipeIndex;
+        retryMsg.swipes[swipeIdx] = "Retrying...";
+        retryMsg.content = "Retrying...";
+      } else if (isRegenerate) {
+        msgIndex = fullHistory.length - 1;
+        var targetMsg = fullHistory.at(msgIndex);
+        if (!targetMsg.swipes) targetMsg.swipes = [targetMsg.content];
+        targetMsg.swipes.push("...");
+        swipeIdx = targetMsg.swipes.length - 1;
+        targetMsg.swipeIndex = swipeIdx;
+        targetMsg.content = "...";
+      } else {
+        fullHistory.push({ role: "assistant", content: "...", swipes: ["..."], swipeIndex: 0 });
+        msgIndex = fullHistory.length - 1;
+        swipeIdx = 0;
+      }
+      renderMessages();
+
+      var activeCharId = currentChar.id;
+      var activeSessRef = sess;
+      var endpoint = atob("aHR0cHM6Ly9vcGVucm91dGVyLmFpL2FwaS92MS9jaGF0L2NvbXBsZXRpb25z");
+
+      fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + apiKey,
+          "HTTP-Referer": location.origin,
+          "X-Title": "Coffee AI Chat"
+        },
+        body: JSON.stringify({
+          model: selectedModel,
+          messages: messages,
+          stream: true,
+          temperature: userTemp,
+          top_p: 0.92,
+          frequency_penalty: 0.35,
+          presence_penalty: 0.35,
+          max_tokens: userMaxTokens,
+          provider: { ignore: ["Together", "Fireworks", "Novita", "Google", "Azure", "Amazon Bedrock"] }
+        })
+      }).then(function(res) {
+        if (!res.ok) return res.json().then(function(e) { throw new Error((e.error && e.error.message) || "HTTP " + res.status); });
+        var reader = res.body.getReader(), decoder = new TextDecoder("utf-8"), fullText = "", buffer = "";
+        function readChunk() {
+          return reader.read().then(function(result) {
+            if (result.done) {
+              var cleaned = fullText.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+              if (!cleaned && retryCount < 1) {
+                fetchAIResponse(mode, retryCount + 1);
+                return;
+              }
+              if (isContinue) {
+                delete activeSessRef.messages.at(msgIndex).datasetBase;
+                var merged = cleaned ? (baseText + "\n\n" + cleaned) : baseText;
+                activeSessRef.messages.at(msgIndex).swipes[swipeIdx] = merged;
+                activeSessRef.messages.at(msgIndex).content = merged;
+              } else {
+                var finalOut = cleaned || "(Empty response—tap Regenerate)";
+                activeSessRef.messages.at(msgIndex).swipes[swipeIdx] = finalOut;
+                activeSessRef.messages.at(msgIndex).content = finalOut;
+              }
+              saveSessions();
+              renderMessages();
+              if (!isContinue && !isRegenerate) {
+                updateRollingSummary(activeCharId, apiKey);
+              }
+              return;
+            }
+            buffer += decoder.decode(result.value, { stream: true });
+            var lines = buffer.split("\n"); buffer = lines.pop();
+            for (var i = 0; i < lines.length; i++) {
+              var line = lines.at(i).trim();
+              if (line.indexOf("data: ") === 0) {
+                var jsonStr = line.slice(6).trim();
+                if (jsonStr && jsonStr !== "[DONE]") {
+                  try {
+                    var parsed = JSON.parse(jsonStr);
+                    var choice = parsed.choices && parsed.choices.at(0);
+                    if (choice && choice.delta && choice.delta.content) {
+                      fullText += choice.delta.content;
+                      var liveClean = fullText.replace(/<think>[\s\S]*?<\/think>/gi, "");
+                      var liveOut = isContinue ? (baseText + "\n\n" + (liveClean || "...")) : (liveClean || "...");
+                      activeSessRef.messages.at(msgIndex).swipes[swipeIdx] = liveOut;
+                      activeSessRef.messages.at(msgIndex).content = liveOut;
+                      renderMessages();
+                    }
+                  } catch (e) {}
+                }
+              }
+            }
+            return readChunk();
+          });
+        }
+        return readChunk();
+      }).catch(function(err) {
+        if (isContinue) {
+          delete activeSessRef.messages.at(msgIndex).datasetBase;
+          activeSessRef.messages.at(msgIndex).swipes[swipeIdx] = baseText;
+          activeSessRef.messages.at(msgIndex).content = baseText;
+          alert("Continue failed: " + err.message);
+        } else {
+          var errMsg = "Error (" + selectedModel + "): " + err.message;
+          activeSessRef.messages.at(msgIndex).swipes[swipeIdx] = errMsg;
+          activeSessRef.messages.at(msgIndex).content = errMsg;
+        }
+        renderMessages();
+      });
+    }
+    function syncTagChips() {
+      var chips = document.querySelectorAll("#tag-selector .tag-chip");
+      chips.forEach(function(chip) {
+        var tag = chip.getAttribute("data-tag");
+        if (selectedTags.indexOf(tag) !== -1) chip.classList.add("active");
+        else chip.classList.remove("active");
+      });
+    }
+
+    function renderCastBuilder() {
+      var list = document.getElementById("cast-list");
+      list.innerHTML = "";
+      draftCast.forEach(function(member, idx) {
+        var card = document.createElement("div");
+        card.className = "cast-card";
+        var info = document.createElement("div");
+        info.style.flex = "1";
+        info.innerHTML = "<strong style='font-size:13px;color:#e6ccb2;'>" + member.name + "</strong>" +
+          (member.traits ? " <span style='font-size:11px;color:#d4a373;'>(" + member.traits + ")</span>" : "") +
+          (member.bg ? "<p style='font-size:11px;color:#a39890;margin-top:2px;'>" + member.bg + "</p>" : "");
+        var del = document.createElement("button");
+        del.type = "button";
+        del.className = "reset-btn";
+        del.textContent = "Remove";
+        del.onclick = function() {
+          draftCast.splice(idx, 1);
+          renderCastBuilder();
+        };
+        card.append(info, del);
+        list.appendChild(card);
+      });
+    }
+
+    document.getElementById("btn-add-cast-member").onclick = function() {
+      var cName = document.getElementById("cast-char-name").value.trim();
+      var cTraits = document.getElementById("cast-char-traits").value.trim();
+      var cBg = document.getElementById("cast-char-bg").value.trim();
+      if (!cName) { alert("Enter a character name first."); return; }
+      draftCast.push({ name: cName, traits: cTraits, bg: cBg });
+      document.getElementById("cast-char-name").value = "";
+      document.getElementById("cast-char-traits").value = "";
+      document.getElementById("cast-char-bg").value = "";
+      renderCastBuilder();
+    };
+
+    document.querySelectorAll("#tag-selector .tag-chip").forEach(function(chip) {
+      chip.onclick = function() {
+        var tag = chip.getAttribute("data-tag");
+        var pos = selectedTags.indexOf(tag);
+        if (pos === -1) selectedTags.push(tag);
+        else selectedTags.splice(pos, 1);
+        syncTagChips();
+      };
+    });
+
+    document.getElementById("btn-preview-prompt").onclick = function() {
+      var box = document.getElementById("prompt-preview-box");
+      if (!box.classList.contains("hidden")) {
+        box.classList.add("hidden");
+        return;
+      }
+      var pObj = personas.find(function(p) { return p.id === activePersonaId; }) || personas.at(0);
+      var tempChar = {
+        name: document.getElementById("char-name").value.trim() || "Character",
+        desc: document.getElementById("char-desc").value.trim() || "(No description yet)",
+        examples: document.getElementById("char-examples").value.trim(),
+        tags: selectedTags,
+        cast: draftCast
+      };
+      var defMem = document.getElementById("char-default-memory").value.trim();
+      box.textContent = buildCompiledPrompt(tempChar, pObj ? pObj.name : "User", pObj ? pObj.desc : "", defMem, "");
+      box.classList.remove("hidden");
+    };
+
+    document.getElementById("char-photo-file").onchange = function(e) {
+      var file = e.target.files.item(0); if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function(evt) {
+        var img = new Image();
+        img.onload = function() {
+          var canvas = document.createElement("canvas"), scale = Math.min(1, 300 / img.width);
+          canvas.width = img.width * scale; canvas.height = img.height * scale;
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          uploadedPhotoBase64 = canvas.toDataURL("image/jpeg", 0.75);
+        };
+        img.src = evt.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    document.getElementById("btn-nav-bots").onclick = function() { renderDiscover(); toggleView("discover"); };
+    document.getElementById("btn-toggle-mode").onclick = function() { isListView = !isListView; this.textContent = isListView ? "Card Deck" : "List View"; renderDiscover(); };
+    document.getElementById("btn-nav-create").onclick = function() {
+      document.getElementById("form-title").textContent = "Create a Bot (Chai Studio)"; document.getElementById("edit-char-id").value = "";
+      ["char-name", "char-tagline", "char-avatar", "char-desc", "char-examples", "char-greeting", "char-default-memory", "cast-char-name", "cast-char-traits", "cast-char-bg"].forEach(function(id) { document.getElementById(id).value = ""; });
+      document.getElementById("prompt-preview-box").classList.add("hidden");
+      selectedTags = []; syncTagChips();
+      draftCast = []; renderCastBuilder();
+      uploadedPhotoBase64 = ""; toggleView("create");
+    };
+    document.getElementById("btn-edit-current-bot").onclick = function() {
+      if (!currentChar) return;
+      document.getElementById("form-title").textContent = "Edit " + currentChar.name; document.getElementById("edit-char-id").value = currentChar.id;
+      document.getElementById("char-name").value = currentChar.name; document.getElementById("char-tagline").value = currentChar.tagline || "";
+      document.getElementById("char-avatar").value = currentChar.avatar || ""; document.getElementById("char-desc").value = currentChar.desc;
+      document.getElementById("char-examples").value = currentChar.examples || ""; document.getElementById("char-greeting").value = currentChar.greeting;
+      document.getElementById("char-default-memory").value = currentChar.defaultMemory || "";
+      document.getElementById("prompt-preview-box").classList.add("hidden");
+      selectedTags = (currentChar.tags || []).slice(); syncTagChips();
+      draftCast = JSON.parse(JSON.stringify(currentChar.cast || [])); renderCastBuilder();
+      uploadedPhotoBase64 = currentChar.photo || ""; toggleView("create");
+    };
+    document.getElementById("btn-nav-settings").onclick = function() { renderPersonas(); toggleView("settings"); };
+    document.getElementById("btn-save-key").onclick = function() {
+      var key = document.getElementById("api-key-input").value.trim();
+      if (!key) { alert("Please paste your OpenRouter key first."); return; }
+      localStorage.setItem("coffee_api_key", key);
+      localStorage.setItem("coffee_model", document.getElementById("model-select").value);
+      localStorage.setItem("coffee_custom_model", document.getElementById("custom-model-input").value.trim());
+      alert("OpenRouter key & engine mode saved!");
+    };
+
+    var personaDescBox = document.getElementById("new-persona-desc");
+    personaDescBox.oninput = function() { autoResizeTextarea(personaDescBox, 280); };
+
+    function resetPersonaForm() {
+      document.getElementById("edit-persona-id").value = "";
+      document.getElementById("persona-form-label").textContent = "Add New Persona Name";
+      document.getElementById("new-persona-name").value = "";
+      personaDescBox.value = "";
+      personaDescBox.style.height = "76px";
+      document.getElementById("btn-add-persona").textContent = "+ Add Persona";
+      document.getElementById("btn-cancel-persona-edit").classList.add("hidden");
+    }
+
+    document.getElementById("btn-cancel-persona-edit").onclick = resetPersonaForm;
+
+    document.getElementById("btn-add-persona").onclick = function() {
+      var editPid = document.getElementById("edit-persona-id").value;
+      var pName = document.getElementById("new-persona-name").value.trim();
+      var pDesc = personaDescBox.value.trim();
+      if (!pName) { alert("Enter a name for your persona."); return; }
+      if (editPid) {
+        var existing = personas.find(function(x) { return x.id === editPid; });
+        if (existing) { existing.name = pName; existing.desc = pDesc; }
+      } else {
+        var newP = { id: "p-" + Date.now(), name: pName, desc: pDesc };
+        personas.push(newP);
+        activePersonaId = newP.id;
+      }
+      localStorage.setItem("coffee_personas", JSON.stringify(personas));
+      localStorage.setItem("coffee_active_persona", activePersonaId);
+      resetPersonaForm();
+      renderPersonas();
+    };
+
+    document.getElementById("active-persona-select").onchange = function() {
+      activePersonaId = this.value;
+      localStorage.setItem("coffee_active_persona", activePersonaId);
+    };
+
+    var tempSlider = document.getElementById("temp-slider");
+    var tempDisplay = document.getElementById("temp-display");
+    tempSlider.value = userTemp;
+    tempDisplay.textContent = userTemp.toFixed(2);
+    tempSlider.oninput = function() {
+      userTemp = parseFloat(this.value);
+      tempDisplay.textContent = userTemp.toFixed(2);
+      localStorage.setItem("coffee_temp", String(userTemp));
+    };
+
+    var tokensSlider = document.getElementById("tokens-slider");
+    var tokensDisplay = document.getElementById("tokens-display");
+    tokensSlider.value = userMaxTokens;
+    tokensDisplay.textContent = String(userMaxTokens);
+    tokensSlider.oninput = function() {
+      userMaxTokens = parseInt(this.value, 10);
+      tokensDisplay.textContent = String(userMaxTokens);
+      localStorage.setItem("coffee_max_tokens", String(userMaxTokens));
+    };
+
+    document.getElementById("reply-length-select").onchange = function() {
+      replyLength = this.value;
+      localStorage.setItem("coffee_reply_length", replyLength);
+      var presetTokens = { short: 180, medium: 360, long: 620 };
+      userMaxTokens = presetTokens[replyLength] || 360;
+      tokensSlider.value = userMaxTokens;
+      tokensDisplay.textContent = String(userMaxTokens);
+      localStorage.setItem("coffee_max_tokens", String(userMaxTokens));
+    };
+
+    document.getElementById("btn-create-char").onclick = function() {
+      var editId = document.getElementById("edit-char-id").value;
+      var name = document.getElementById("char-name").value.trim(), desc = document.getElementById("char-desc").value.trim(), greeting = document.getElementById("char-greeting").value.trim();
+      if (!name || !desc || !greeting) { alert("Please fill out Bot Name, Personality/World, and First Message."); return; }
+      var defMem = document.getElementById("char-default-memory").value.trim();
+      var charObj = {
+        id: editId || ("char-" + Date.now()),
+        name: name,
+        tagline: document.getElementById("char-tagline").value.trim(),
+        avatar: document.getElementById("char-avatar").value.trim() || "☕",
+        photo: uploadedPhotoBase64,
+        tags: selectedTags.slice(),
+        cast: draftCast.slice(),
+        defaultMemory: defMem,
+        desc: desc,
+        examples: document.getElementById("char-examples").value.trim(),
+        greeting: greeting
+      };
+      if (editId) {
+        var idx = characters.findIndex(function(c) { return c.id === editId; });
+        if (idx !== -1) characters[idx] = charObj;
+        currentChar = charObj;
+      } else {
+        characters.push(charObj); deckIndex = characters.length - 1;
+      }
+      if (defMem && !memories[charObj.id]) {
+        memories[charObj.id] = defMem;
+        localStorage.setItem("coffee_memories", JSON.stringify(memories));
+      }
+      localStorage.setItem("coffee_chars", JSON.stringify(characters));
+      renderDiscover(); toggleView("discover");
+    };
+
+    document.getElementById("btn-toggle-sessions").onclick = function() {
+      document.getElementById("memory-drawer").classList.add("hidden");
+      renderSessions();
+      document.getElementById("sessions-drawer").classList.toggle("hidden");
+    };
+
+    document.getElementById("btn-new-session").onclick = function() {
+      if (!currentChar) return;
+      var bucket = chatSessions[currentChar.id];
+      var nextNum = bucket.list.length + 1;
+      var newId = "s-" + Date.now();
+      bucket.list.unshift({
+        id: newId,
+        title: "Chat " + nextNum,
+        updatedAt: Date.now(),
+        messages: [{ role: "assistant", content: currentChar.greeting, swipes: [currentChar.greeting], swipeIndex: 0 }]
+      });
+      bucket.activeId = newId;
+      editingMsgIndex = -1;
+      saveSessions();
+      renderSessions();
+      renderMessages();
+      document.getElementById("sessions-drawer").classList.add("hidden");
+    };
+
+    document.getElementById("btn-toggle-memory").onclick = function() {
+      document.getElementById("sessions-drawer").classList.add("hidden");
+      document.getElementById("memory-drawer").classList.toggle("hidden");
+    };
+
+    document.getElementById("btn-save-memory").onclick = function() {
+      if (!currentChar) return;
+      memories[currentChar.id] = document.getElementById("chat-memory-input").value.trim();
+      summaries[currentChar.id] = document.getElementById("chat-summary-input").value.trim();
+      localStorage.setItem("coffee_memories", JSON.stringify(memories));
+      localStorage.setItem("coffee_summaries", JSON.stringify(summaries));
+      document.getElementById("memory-drawer").classList.add("hidden");
+    };
+
+    var msgInput = document.getElementById("message-input");
+    msgInput.oninput = function() { autoResizeTextarea(msgInput, 140); };
+    msgInput.onkeydown = function(e) {
+      if (e.key === "Enter" && !e.shiftKey && window.innerWidth > 600) {
+        e.preventDefault();
+        sendMessage();
+      }
+    };
+    document.getElementById("btn-send-msg").onclick = sendMessage;
+
+    var savedKey = localStorage.getItem("coffee_api_key");
+    document.getElementById("api-key-input").value = savedKey || "";
+    document.getElementById("model-select").value = localStorage.getItem("coffee_model") || "chai-blend";
+    document.getElementById("custom-model-input").value = localStorage.getItem("coffee_custom_model") || "";
+
+    document.getElementById("reply-length-select").value = replyLength;
+    renderPersonas(); renderDiscover();
+    toggleView(savedKey ? "discover" : "settings");
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(function() {});
+    }
+
+    document.getElementById("btn-export-data").onclick = function() {
+      var backup = {
+        chars: JSON.parse(localStorage.getItem("coffee_chars") || "[]"),
+        sessions: JSON.parse(localStorage.getItem("coffee_sessions_v3") || "{}"),
+        memories: JSON.parse(localStorage.getItem("coffee_memories") || "{}"),
+        summaries: JSON.parse(localStorage.getItem("coffee_summaries") || "{}"),
+        personas: JSON.parse(localStorage.getItem("coffee_personas") || "[]")
+      };
+      var blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "coffee-v3-backup.json";
+      a.click();
+    };
+
+    document.getElementById("btn-import-data").onclick = function() {
+      document.getElementById("import-file-input").click();
+    };
+
+    document.getElementById("import-file-input").onchange = function(e) {
+      var file = e.target.files.item(0);
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          var data = JSON.parse(evt.target.result);
+          if (data.chars) localStorage.setItem("coffee_chars", JSON.stringify(data.chars));
+          if (data.sessions) localStorage.setItem("coffee_sessions_v3", JSON.stringify(data.sessions));
+          if (data.chats && !data.sessions) localStorage.setItem("coffee_chats", JSON.stringify(data.chats));
+          if (data.memories) localStorage.setItem("coffee_memories", JSON.stringify(data.memories));
+          if (data.summaries) localStorage.setItem("coffee_summaries", JSON.stringify(data.summaries));
+          if (data.personas) localStorage.setItem("coffee_personas", JSON.stringify(data.personas));
+          alert("Backup restored! Reloading app...");
+          location.reload();
+        } catch (err) {
+          alert("Invalid backup file.");
+        }
+      };
+      reader.readAsText(file);
+    };
+  </script>
+</body>
+</html>
